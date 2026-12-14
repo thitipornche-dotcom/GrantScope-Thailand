@@ -1,0 +1,417 @@
+{
+  "entities": {
+    "ResearcherProfile": {
+      "title": "ResearcherProfile",
+      "description": "Personal research interests, institution info, and grant notification preferences for an authenticated researcher.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the researcher.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Researcher full name with academic title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "institution": {
+          "type": "string",
+          "description": "University or research institute affiliation.",
+          "maxLength": 150
+        },
+        "faculty": {
+          "type": "string",
+          "description": "Faculty, department, or research center.",
+          "maxLength": 150
+        },
+        "academicRank": {
+          "type": "string",
+          "description": "Academic rank or position.",
+          "maxLength": 60
+        },
+        "interests": {
+          "type": "array",
+          "description": "Research topic keywords used to match new funding calls (max 12)."
+        },
+        "preferredAgencies": {
+          "type": "array",
+          "description": "Preferred funding agency codes (max 10)."
+        },
+        "alertFrequency": {
+          "type": "string",
+          "enum": ["realtime", "daily", "weekly"],
+          "description": "Preferred cadence for grant alert delivery."
+        },
+        "minBudgetAlert": {
+          "type": "number",
+          "description": "Minimum grant budget threshold in THB for alerts."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "institution",
+        "faculty",
+        "academicRank",
+        "interests",
+        "preferredAgencies",
+        "alertFrequency",
+        "minBudgetAlert",
+        "updatedAt"
+      ]
+    },
+    "GrantAlert": {
+      "title": "GrantAlert",
+      "description": "Personalized alert triggered when a funding call matches a researcher's interest profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "agencyCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "matchScore": {
+          "type": "number"
+        },
+        "matchedKeywords": {
+          "type": "array",
+          "description": "Matched interest keywords (max 10)."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "grantId",
+        "grantTitle",
+        "agencyCode",
+        "matchScore",
+        "matchedKeywords",
+        "reason",
+        "isRead",
+        "deadline",
+        "createdAt"
+      ]
+    },
+    "GrantApplication": {
+      "title": "GrantApplication",
+      "description": "Tracked grant proposal submission and real-time review status for a researcher.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "agencyCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "proposalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "requestedBudget": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "internal_review",
+            "submitted",
+            "under_evaluation",
+            "revision_requested",
+            "approved",
+            "rejected"
+          ]
+        },
+        "submissionCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "currentStageNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "alignmentScore": {
+          "type": "number"
+        },
+        "checklistCompleted": {
+          "type": "integer"
+        },
+        "checklistTotal": {
+          "type": "integer"
+        },
+        "submittedDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "grantId",
+        "grantTitle",
+        "agencyCode",
+        "proposalTitle",
+        "requestedBudget",
+        "status",
+        "submissionCode",
+        "currentStageNote",
+        "alignmentScore",
+        "checklistCompleted",
+        "checklistTotal",
+        "submittedDate",
+        "deadline",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProposalAnalysis": {
+      "title": "ProposalAnalysis",
+      "description": "Saved Gemini AI alignment evaluation comparing a researcher's proposal against a target grant's criteria.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "agencyCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "proposalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "proposalAbstract": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "overallMatchScore": {
+          "type": "number"
+        },
+        "readinessVerdict": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "summaryFeedback": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "grantId",
+        "grantTitle",
+        "agencyCode",
+        "proposalTitle",
+        "proposalAbstract",
+        "overallMatchScore",
+        "readinessVerdict",
+        "summaryFeedback",
+        "createdAt"
+      ]
+    },
+    "FacultyGrantRecord": {
+      "title": "FacultyGrantRecord",
+      "description": "Research grant control registry record for Faculty of Communication Arts, Chulalongkorn University (FY 2570).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seqNo": { "type": "integer" },
+        "fundingType": { "type": "string", "maxLength": 120 },
+        "contractNumber": { "type": "string", "maxLength": 80 },
+        "contractDate": { "type": "string", "maxLength": 40 },
+        "powerOfAttorneyNumber": { "type": "string", "maxLength": 80 },
+        "boardApprovalMeetingNo": { "type": "string", "maxLength": 60 },
+        "boardApprovalDate": { "type": "string", "maxLength": 40 },
+        "announcementCode": { "type": "string", "maxLength": 80 },
+        "fundingSourceName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "projectTitle": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "principalInvestigator": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "projectBankAccount": { "type": "string", "maxLength": 80 },
+        "projectDuration": { "type": "string", "maxLength": 80 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "extensionInfo": { "type": "string", "maxLength": 120 },
+        "disbursementEndDate": { "type": "string", "maxLength": 40 },
+        "installment1": { "type": "number" },
+        "installment2": { "type": "number" },
+        "installment3": { "type": "number" },
+        "installment4": { "type": "number" },
+        "installment5": { "type": "number" },
+        "totalBudgetIncome": { "type": "number" },
+        "cuErpCostCenter": { "type": "string", "maxLength": 80 },
+        "cuErpVendorCode": { "type": "string", "maxLength": 80 },
+        "actualRevenue": { "type": "number" },
+        "actualExpense": { "type": "number" },
+        "netSurplus": { "type": "number" },
+        "interestAmount": { "type": "number" },
+        "institutionalOverhead": { "type": "number" },
+        "utilityFee": { "type": "number" },
+        "specialInstallmentK": { "type": "number" },
+        "projectStatus": {
+          "type": "string",
+          "enum": ["ongoing", "extended", "closing_submitted", "closed"]
+        },
+        "projectStatusNote": { "type": "string", "maxLength": 300 },
+        "publishedOutputs": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "seqNo",
+        "fundingType",
+        "contractNumber",
+        "contractDate",
+        "powerOfAttorneyNumber",
+        "boardApprovalMeetingNo",
+        "boardApprovalDate",
+        "announcementCode",
+        "fundingSourceName",
+        "projectTitle",
+        "principalInvestigator",
+        "projectBankAccount",
+        "projectDuration",
+        "startDate",
+        "endDate",
+        "extensionInfo",
+        "disbursementEndDate",
+        "installment1",
+        "installment2",
+        "installment3",
+        "installment4",
+        "installment5",
+        "totalBudgetIncome",
+        "cuErpCostCenter",
+        "cuErpVendorCode",
+        "actualRevenue",
+        "actualExpense",
+        "netSurplus",
+        "interestAmount",
+        "institutionalOverhead",
+        "utilityFee",
+        "specialInstallmentK",
+        "projectStatus",
+        "projectStatusNote",
+        "publishedOutputs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/researcherProfiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/ResearcherProfile"
+      },
+      "description": "Private researcher profile containing interests, preferred agencies, and alert configuration, owned exclusively by {userId}."
+    },
+    "/grantAlerts/{alertId}": {
+      "schema": {
+        "$ref": "#/entities/GrantAlert"
+      },
+      "description": "Personalized grant opportunity alerts scoped to uid == request.auth.uid."
+    },
+    "/grantApplications/{applicationId}": {
+      "schema": {
+        "$ref": "#/entities/GrantApplication"
+      },
+      "description": "Real-time grant application tracker documents scoped to uid == request.auth.uid."
+    },
+    "/proposalAnalyses/{analysisId}": {
+      "schema": {
+        "$ref": "#/entities/ProposalAnalysis"
+      },
+      "description": "Saved proposal alignment analyses scoped to uid == request.auth.uid."
+    },
+    "/facultyGrantRecords/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/FacultyGrantRecord"
+      },
+      "description": "Grant control registry records for Faculty of Communication Arts, Chulalongkorn University, scoped to uid == request.auth.uid."
+    }
+  }
+}

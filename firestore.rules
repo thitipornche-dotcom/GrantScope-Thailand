@@ -1,0 +1,349 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 80));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidResearcherProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'institution', 'faculty', 'academicRank',
+          'interests', 'preferredAgencies', 'alertFrequency', 'minBudgetAlert', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'institution', 'faculty', 'academicRank',
+          'interests', 'preferredAgencies', 'alertFrequency', 'minBudgetAlert', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidString(data.displayName, 1, 120)
+        && isValidString(data.institution, 0, 150)
+        && isValidString(data.faculty, 0, 150)
+        && isValidString(data.academicRank, 0, 60)
+        && isValidStringList(data.interests, 12)
+        && isValidStringList(data.preferredAgencies, 10)
+        && data.alertFrequency in ['realtime', 'daily', 'weekly']
+        && (data.minBudgetAlert is int || data.minBudgetAlert is float)
+        && data.minBudgetAlert >= 0
+        && data.minBudgetAlert <= 100000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGrantAlert(data) {
+      return data.keys().hasAll([
+          'uid', 'grantId', 'grantTitle', 'agencyCode', 'matchScore',
+          'matchedKeywords', 'reason', 'isRead', 'deadline', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'grantId', 'grantTitle', 'agencyCode', 'matchScore',
+          'matchedKeywords', 'reason', 'isRead', 'deadline', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidId(data.grantId)
+        && data.grantId.size() <= 64
+        && isValidString(data.grantTitle, 1, 240)
+        && isValidString(data.agencyCode, 1, 32)
+        && (data.matchScore is int || data.matchScore is float)
+        && data.matchScore >= 0
+        && data.matchScore <= 100
+        && isValidStringList(data.matchedKeywords, 10)
+        && isValidString(data.reason, 0, 400)
+        && data.isRead is bool
+        && isValidString(data.deadline, 0, 40)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGrantApplication(data) {
+      return data.keys().hasAll([
+          'uid', 'grantId', 'grantTitle', 'agencyCode', 'proposalTitle',
+          'requestedBudget', 'status', 'submissionCode', 'currentStageNote',
+          'alignmentScore', 'checklistCompleted', 'checklistTotal',
+          'submittedDate', 'deadline', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'grantId', 'grantTitle', 'agencyCode', 'proposalTitle',
+          'requestedBudget', 'status', 'submissionCode', 'currentStageNote',
+          'alignmentScore', 'checklistCompleted', 'checklistTotal',
+          'submittedDate', 'deadline', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidId(data.grantId)
+        && data.grantId.size() <= 64
+        && isValidString(data.grantTitle, 1, 240)
+        && isValidString(data.agencyCode, 1, 32)
+        && isValidString(data.proposalTitle, 1, 240)
+        && (data.requestedBudget is int || data.requestedBudget is float)
+        && data.requestedBudget >= 0
+        && data.requestedBudget <= 500000000
+        && data.status in [
+          'draft', 'internal_review', 'submitted', 'under_evaluation',
+          'revision_requested', 'approved', 'rejected'
+        ]
+        && isValidString(data.submissionCode, 0, 64)
+        && isValidString(data.currentStageNote, 0, 500)
+        && (data.alignmentScore is int || data.alignmentScore is float)
+        && data.alignmentScore >= 0
+        && data.alignmentScore <= 100
+        && data.checklistCompleted is int
+        && data.checklistCompleted >= 0
+        && data.checklistCompleted <= 20
+        && data.checklistTotal is int
+        && data.checklistTotal >= 1
+        && data.checklistTotal <= 20
+        && data.checklistCompleted <= data.checklistTotal
+        && isValidString(data.submittedDate, 0, 40)
+        && isValidString(data.deadline, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProposalAnalysis(data) {
+      return data.keys().hasAll([
+          'uid', 'grantId', 'grantTitle', 'agencyCode', 'proposalTitle',
+          'proposalAbstract', 'overallMatchScore', 'readinessVerdict',
+          'summaryFeedback', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'grantId', 'grantTitle', 'agencyCode', 'proposalTitle',
+          'proposalAbstract', 'overallMatchScore', 'readinessVerdict',
+          'summaryFeedback', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidId(data.grantId)
+        && data.grantId.size() <= 64
+        && isValidString(data.grantTitle, 1, 240)
+        && isValidString(data.agencyCode, 1, 32)
+        && isValidString(data.proposalTitle, 1, 240)
+        && isValidString(data.proposalAbstract, 1, 4000)
+        && (data.overallMatchScore is int || data.overallMatchScore is float)
+        && data.overallMatchScore >= 0
+        && data.overallMatchScore <= 100
+        && isValidString(data.readinessVerdict, 1, 120)
+        && isValidString(data.summaryFeedback, 1, 1500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidFacultyGrantRecord(data) {
+      return data.keys().hasAll([
+          'uid', 'seqNo', 'fundingType', 'contractNumber', 'contractDate',
+          'powerOfAttorneyNumber', 'boardApprovalMeetingNo', 'boardApprovalDate',
+          'announcementCode', 'fundingSourceName', 'projectTitle', 'principalInvestigator',
+          'projectBankAccount', 'projectDuration', 'startDate', 'endDate',
+          'extensionInfo', 'disbursementEndDate', 'installment1', 'installment2',
+          'installment3', 'installment4', 'installment5', 'totalBudgetIncome',
+          'cuErpCostCenter', 'cuErpVendorCode', 'actualRevenue', 'actualExpense',
+          'netSurplus', 'interestAmount', 'institutionalOverhead', 'utilityFee',
+          'specialInstallmentK', 'projectStatus', 'projectStatusNote',
+          'publishedOutputs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'seqNo', 'fundingType', 'contractNumber', 'contractDate',
+          'powerOfAttorneyNumber', 'boardApprovalMeetingNo', 'boardApprovalDate',
+          'announcementCode', 'fundingSourceName', 'projectTitle', 'principalInvestigator',
+          'projectBankAccount', 'projectDuration', 'startDate', 'endDate',
+          'extensionInfo', 'disbursementEndDate', 'installment1', 'installment2',
+          'installment3', 'installment4', 'installment5', 'totalBudgetIncome',
+          'cuErpCostCenter', 'cuErpVendorCode', 'actualRevenue', 'actualExpense',
+          'netSurplus', 'interestAmount', 'institutionalOverhead', 'utilityFee',
+          'specialInstallmentK', 'projectStatus', 'projectStatusNote',
+          'publishedOutputs', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.seqNo is int && data.seqNo >= 1 && data.seqNo <= 100000
+        && isValidString(data.fundingType, 0, 120)
+        && isValidString(data.contractNumber, 0, 80)
+        && isValidString(data.contractDate, 0, 40)
+        && isValidString(data.powerOfAttorneyNumber, 0, 80)
+        && isValidString(data.boardApprovalMeetingNo, 0, 60)
+        && isValidString(data.boardApprovalDate, 0, 40)
+        && isValidString(data.announcementCode, 0, 80)
+        && isValidString(data.fundingSourceName, 1, 200)
+        && isValidString(data.projectTitle, 1, 300)
+        && isValidString(data.principalInvestigator, 1, 160)
+        && isValidString(data.projectBankAccount, 0, 80)
+        && isValidString(data.projectDuration, 0, 80)
+        && isValidString(data.startDate, 0, 40)
+        && isValidString(data.endDate, 0, 40)
+        && isValidString(data.extensionInfo, 0, 120)
+        && isValidString(data.disbursementEndDate, 0, 40)
+        && isValidNumberRange(data.installment1, 0, 500000000)
+        && isValidNumberRange(data.installment2, 0, 500000000)
+        && isValidNumberRange(data.installment3, 0, 500000000)
+        && isValidNumberRange(data.installment4, 0, 500000000)
+        && isValidNumberRange(data.installment5, 0, 500000000)
+        && isValidNumberRange(data.totalBudgetIncome, 0, 500000000)
+        && isValidString(data.cuErpCostCenter, 0, 80)
+        && isValidString(data.cuErpVendorCode, 0, 80)
+        && isValidNumberRange(data.actualRevenue, 0, 500000000)
+        && isValidNumberRange(data.actualExpense, 0, 500000000)
+        && isValidNumberRange(data.netSurplus, -500000000, 500000000)
+        && isValidNumberRange(data.interestAmount, 0, 100000000)
+        && isValidNumberRange(data.institutionalOverhead, 0, 100000000)
+        && isValidNumberRange(data.utilityFee, 0, 100000000)
+        && isValidNumberRange(data.specialInstallmentK, 0, 100000000)
+        && data.projectStatus in ['ongoing', 'extended', 'closing_submitted', 'closed']
+        && isValidString(data.projectStatusNote, 0, 300)
+        && isValidString(data.publishedOutputs, 0, 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Researcher Profiles (Owner-only private profile)
+    match /researcherProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && existing().uid == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidResearcherProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidResearcherProfile(incoming())
+        && userId == request.auth.uid
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'institution', 'faculty', 'academicRank',
+          'interests', 'preferredAgencies', 'alertFrequency', 'minBudgetAlert', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid && existing().uid == request.auth.uid;
+    }
+
+    // 2. Grant Alerts (Owner-only notifications)
+    match /grantAlerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidGrantAlert(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidGrantAlert(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().grantId == existing().grantId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isVerifiedUser() && isValidId(alertId) && existing().uid == request.auth.uid;
+    }
+
+    // 3. Grant Applications (Real-time submission tracker with terminal state locking)
+    match /grantApplications/{applicationId} {
+      allow get: if isSignedIn() && isValidId(applicationId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isValidGrantApplication(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isValidGrantApplication(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().grantId == existing().grantId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().status in ['approved', 'rejected'])
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'currentStageNote', 'submissionCode', 'submittedDate', 'checklistCompleted', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'proposalTitle', 'requestedBudget', 'alignmentScore', 'checklistCompleted', 'currentStageNote', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(applicationId) && existing().uid == request.auth.uid;
+    }
+
+    // 4. Saved Proposal Analyses (Immutable historical records)
+    match /proposalAnalyses/{analysisId} {
+      allow get: if isSignedIn() && isValidId(analysisId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(analysisId)
+        && isValidProposalAnalysis(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(analysisId) && existing().uid == request.auth.uid;
+    }
+
+    // 5. Faculty of Communication Arts Grant Control Registry Records
+    match /facultyGrantRecords/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidFacultyGrantRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidFacultyGrantRecord(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().projectStatus == 'closed')
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'seqNo', 'fundingType', 'contractNumber', 'contractDate',
+          'powerOfAttorneyNumber', 'boardApprovalMeetingNo', 'boardApprovalDate',
+          'announcementCode', 'fundingSourceName', 'projectTitle', 'principalInvestigator',
+          'projectBankAccount', 'projectDuration', 'startDate', 'endDate',
+          'extensionInfo', 'disbursementEndDate', 'installment1', 'installment2',
+          'installment3', 'installment4', 'installment5', 'totalBudgetIncome',
+          'cuErpCostCenter', 'cuErpVendorCode', 'actualRevenue', 'actualExpense',
+          'netSurplus', 'interestAmount', 'institutionalOverhead', 'utilityFee',
+          'specialInstallmentK', 'projectStatus', 'projectStatusNote',
+          'publishedOutputs', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(recordId) && existing().uid == request.auth.uid;
+    }
+  }
+}
