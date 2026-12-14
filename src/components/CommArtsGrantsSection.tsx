@@ -4,6 +4,7 @@ import {
   Clock,
   Download,
   ExternalLink,
+  FileSearch,
   FileSpreadsheet,
   Lock,
   Plus,
@@ -12,7 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { FacultyGrantRecord, FacultyProjectStatus } from '../types/grant';
+import type { FacultyGrantRecord, FacultyProjectStatus, GrantProgram } from '../types/grant';
 import {
   COMM_ARTS_SHEET_METADATA,
   FUNDING_TYPE_OPTIONS,
@@ -23,7 +24,10 @@ import {
 
 interface CommArtsGrantsSectionProps {
   records: FacultyGrantRecord[];
+  facultyPrograms: GrantProgram[];
   isSignedIn: boolean;
+  onSelectGrant: (grant: GrantProgram) => void;
+  onAnalyzeGrant: (grant: GrantProgram) => void;
   onCreateRecord: (draft: FacultyGrantDraft) => Promise<string | null | undefined>;
   onImportRecords: (drafts: FacultyGrantDraft[]) => Promise<number>;
   onUpdateRecord: (existing: FacultyGrantRecord, draft: FacultyGrantDraft) => Promise<void>;
@@ -90,7 +94,10 @@ function formatThb(value: number): string {
 
 export const CommArtsGrantsSection: React.FC<CommArtsGrantsSectionProps> = ({
   records,
+  facultyPrograms,
   isSignedIn,
+  onSelectGrant,
+  onAnalyzeGrant,
   onCreateRecord,
   onImportRecords,
   onUpdateRecord,
@@ -450,6 +457,78 @@ export const CommArtsGrantsSection: React.FC<CommArtsGrantsSectionProps> = ({
           </a>
         </div>
       </section>
+
+      {/* CommArts Chula Faculty Grant Programs (2 Programs) */}
+      {facultyPrograms.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <h2 className="text-sm font-semibold text-slate-900">
+              ทุนสนับสนุนภายในคณะนิเทศศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย ({facultyPrograms.length} ทุน)
+            </h2>
+            <span className="text-xs text-slate-500">
+              ตรวจสอบหลักเกณฑ์ เอกสารประกอบ และวิเคราะห์ความสอดคล้องข้อเสนอก่อนยื่นขอรับทุน
+            </span>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {facultyPrograms.map((program) => (
+              <article
+                key={program.id}
+                className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span className="font-semibold text-blue-700">{program.agencyShortTh}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-tabular">{program.programCode}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{program.trlRange}</span>
+                  </div>
+                  <h3 className="text-base font-semibold text-slate-900 leading-snug">
+                    <button
+                      type="button"
+                      onClick={() => onSelectGrant(program)}
+                      className="text-left hover:text-blue-700 transition-colors cursor-pointer"
+                    >
+                      {program.titleTh}
+                    </button>
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                    {program.summary}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-xs text-slate-600 tabular-nums">
+                    <div>
+                      <span className="text-slate-400">กรอบวงเงิน: </span>
+                      <span className="font-semibold text-slate-900">{program.budgetDisplayThb}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">ปิดรับ: </span>
+                      <span className="font-medium text-slate-900">{program.deadline}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => onSelectGrant(program)}
+                    className="px-3.5 py-2 border border-slate-300 bg-white text-slate-800 text-xs font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    ดูหลักเกณฑ์และเงื่อนไข
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onAnalyzeGrant(program)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-700 text-white text-xs font-medium rounded-lg hover:bg-blue-800 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <FileSearch className="w-3.5 h-3.5" />
+                    <span>วิเคราะห์ข้อเสนอ</span>
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Feedback Banner */}
       {feedbackBanner && (

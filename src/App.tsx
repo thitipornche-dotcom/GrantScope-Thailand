@@ -171,7 +171,7 @@ function PortalShell() {
       if (user && data.recommendedMatches.length > 0) {
         const addedAlerts = await createAlertsFromMatches(data.recommendedMatches);
         showToast(
-          `ซิงค์ฐานข้อมูล 9 หน่วยงานสำเร็จ · พบทุนใหม่ ${data.newlyDiscoveredGrants.length} รายการ และสร้างการแจ้งเตือนใหม่ ${addedAlerts} รายการ`,
+          `ซิงค์ฐานข้อมูล 10 หน่วยงานสำเร็จ · พบทุนใหม่ ${data.newlyDiscoveredGrants.length} รายการ และสร้างการแจ้งเตือนใหม่ ${addedAlerts} รายการ`,
         );
       } else {
         showToast(
@@ -468,7 +468,10 @@ function PortalShell() {
               {activeTab === 'commarts' && (
                 <CommArtsGrantsSection
                   records={facultyRecords}
+                  facultyPrograms={grants.filter((g) => g.agencyCode === 'COMMARTS_CU')}
                   isSignedIn={Boolean(user)}
+                  onSelectGrant={setSelectedGrant}
+                  onAnalyzeGrant={handleAnalyzeGrant}
                   onCreateRecord={createFacultyGrantRecord}
                   onImportRecords={importFacultyGrantRecords}
                   onUpdateRecord={updateFacultyGrantRecord}

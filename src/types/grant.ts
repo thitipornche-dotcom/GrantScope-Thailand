@@ -1,4 +1,5 @@
 export type AgencyCode =
+  | 'COMMARTS_CU'
   | 'NRCT'
   | 'PMUC'
   | 'PMUA'

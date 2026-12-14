@@ -154,7 +154,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
             {grants.length} <span className="text-sm font-normal text-slate-500">โครงการ</span>
           </div>
-          <div className="text-xs text-slate-500 mt-2">ครอบคลุม 9 หน่วยงานให้ทุนหลัก</div>
+          <div className="text-xs text-slate-500 mt-2">ครอบคลุม 10 หน่วยงานให้ทุนหลัก</div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
